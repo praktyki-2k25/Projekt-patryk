@@ -1,0 +1,27 @@
+{
+  "name": "moje-pierwsze-api",
+  "version": "1.0.0",
+  "description": "Mój pierwszy serwer API - projekt warsztatowy",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "echo \"Testowanie API za pomocą Postmana\"",
+    "db:reset": "rm -f database.sqlite && node server.js"
+  },
+  "keywords": [
+    "api",
+    "rest",
+    "learning",
+    "workshop"
+  ],
+  "author": "Twoje Imię",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "dependencies": {
+    "sqlite": "^5.1.1",
+    "sqlite3": "^5.1.7"
+  }
+}
