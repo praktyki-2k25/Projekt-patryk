@@ -1,6 +1,6 @@
 // server.js - Prosty serwer API w Node.js
-// Autor: [Wpisz swoje imię i nazwisko]
-// Data: [Wpisz datę]
+// Autor: [Patryk Szczotka]
+// Data: [09.09.2025]
 
 const http = require('http');
 const url = require('url');

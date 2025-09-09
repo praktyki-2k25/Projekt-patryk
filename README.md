@@ -4,9 +4,9 @@
 To jest mój pierwszy serwer API stworzony podczas warsztatów z REST API i Postmana.
 
 ## 👤 Autor
-- **Imię i nazwisko:** [Uzupełnij]
-- **Data utworzenia:** [Uzupełnij]
-- **Firma/Szkoła:** [Uzupełnij]
+- **Imię i nazwisko:** [Patryk Szczotka]
+- **Data utworzenia:** [09.09.2025]
+- **Firma/Szkoła:** [Praktyki]
 
 ## 🛠️ Technologie
 - Node.js (wbudowany moduł `http`)
