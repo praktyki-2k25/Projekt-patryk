@@ -7,7 +7,12 @@
     "start": "node server.js",
     "dev": "node server.js",
     "test": "echo \"Testowanie API za pomocą Postmana\"",
-    "db:reset": "rm -f database.sqlite && node server.js"
+    "db:reset": "rm -f database.sqlite && node server.js",
+    "db:view": "node db-view.js",
+    "db:seed": "node add-sample-users.js",
+    "diagnose": "node diagnose.js",
+    "fix-ui": "node fix-ui-config.js",
+    "ui": "cd ui && npx http-server -p 8080"
   },
   "keywords": [
     "api",

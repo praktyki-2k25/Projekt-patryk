@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Dashboard - Moje Pierwsze API</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="app">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-rocket"></i>
+                <span>API Dashboard</span>
+            </div>
+            <div class="nav-links">
+                <button class="nav-btn active" data-section="dashboard">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </button>
+                <button class="nav-btn" data-section="users">
+                    <i class="fas fa-users"></i>
+                    Użytkownicy
+                </button>
+                <button class="nav-btn" data-section="todos">
+                    <i class="fas fa-tasks"></i>
+                    Zadania
+                </button>
+                <button class="nav-btn" data-section="api-test">
+                    <i class="fas fa-code"></i>
+                    Test API
+                </button>
+            </div>
+            <div class="connection-status">
+                <div class="status-indicator" id="connectionStatus">
+                    <i class="fas fa-circle"></i>
+                    <span>Łączenie...</span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="section active">
+                <div class="section-header">
+                    <h1><i class="fas fa-tachometer-alt"></i> Dashboard</h1>
+                    <p>Przegląd statystyk i aktywności API</p>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon users">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="totalUsers">-</h3>
+                            <p>Użytkownicy</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon todos">
+                            <i class="fas fa-tasks"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="totalTodos">-</h3>
+                            <p>Zadania</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon completed">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="completedTodos">-</h3>
+                            <p>Ukończone</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon age">
+                            <i class="fas fa-birthday-cake"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="averageAge">-</h3>
+                            <p>Średni wiek</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts and Recent Activity -->
+                <div class="dashboard-grid">
+                    <div class="dashboard-card">
+                        <h3><i class="fas fa-map-marker-alt"></i> Miasta</h3>
+                        <div id="citiesChart" class="chart-container">
+                            <div class="loading">Ładowanie danych...</div>
+                        </div>
+                    </div>
+                    <div class="dashboard-card">
+                        <h3><i class="fas fa-clock"></i> Ostatnia aktywność</h3>
+                        <div id="recentActivity" class="activity-list">
+                            <div class="loading">Ładowanie aktywności...</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Users Section -->
+            <section id="users" class="section">
+                <div class="section-header">
+                    <h1><i class="fas fa-users"></i> Zarządzanie użytkownikami</h1>
+                    <div class="header-actions">
+                        <button class="btn btn-primary" id="addUserBtn">
+                            <i class="fas fa-plus"></i>
+                            Dodaj użytkownika
+                        </button>
+                        <button class="btn btn-secondary" id="refreshUsersBtn">
+                            <i class="fas fa-sync-alt"></i>
+                            Odśwież
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="filters-section">
+                    <div class="filters-grid">
+                        <div class="filter-group">
+                            <label>Miasto:</label>
+                            <select id="cityFilter">
+                                <option value="">Wszystkie miasta</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Wiek od:</label>
+                            <input type="number" id="ageMinFilter" placeholder="0" min="0" max="120">
+                        </div>
+                        <div class="filter-group">
+                            <label>Wiek do:</label>
+                            <input type="number" id="ageMaxFilter" placeholder="120" min="0" max="120">
+                        </div>
+                        <div class="filter-group">
+                            <label>Sortuj według:</label>
+                            <select id="sortFilter">
+                                <option value="name">Imię</option>
+                                <option value="email">Email</option>
+                                <option value="age">Wiek</option>
+                                <option value="created_at">Data utworzenia</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Kierunek:</label>
+                            <select id="orderFilter">
+                                <option value="asc">Rosnąco</option>
+                                <option value="desc">Malejąco</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <button class="btn btn-secondary" id="applyFiltersBtn">
+                                <i class="fas fa-filter"></i>
+                                Zastosuj filtry
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Users Table -->
+                <div class="table-container">
+                    <table class="data-table" id="usersTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Imię</th>
+                                <th>Email</th>
+                                <th>Wiek</th>
+                                <th>Miasto</th>
+                                <th>Data utworzenia</th>
+                                <th>Akcje</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <tr>
+                                <td colspan="7" class="loading">Ładowanie użytkowników...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination" id="usersPagination">
+                    <!-- Pagination buttons will be generated here -->
+                </div>
+            </section>
+
+            <!-- Todos Section -->
+            <section id="todos" class="section">
+                <div class="section-header">
+                    <h1><i class="fas fa-tasks"></i> Zadania</h1>
+                    <button class="btn btn-secondary" id="refreshTodosBtn">
+                        <i class="fas fa-sync-alt"></i>
+                        Odśwież
+                    </button>
+                </div>
+
+                <!-- Todos Grid -->
+                <div class="todos-grid" id="todosGrid">
+                    <div class="loading">Ładowanie zadań...</div>
+                </div>
+            </section>
+
+            <!-- API Test Section -->
+            <section id="api-test" class="section">
+                <div class="section-header">
+                    <h1><i class="fas fa-code"></i> Test API</h1>
+                    <p>Testuj endpointy API bezpośrednio z interfejsu</p>
+                </div>
+
+                <div class="api-test-container">
+                    <div class="request-builder">
+                        <h3>Konstruktor żądań</h3>
+                        <div class="request-form">
+                            <div class="form-row">
+                                <select id="methodSelect">
+                                    <option value="GET">GET</option>
+                                    <option value="POST">POST</option>
+                                    <option value="PUT">PUT</option>
+                                    <option value="DELETE">DELETE</option>
+                                </select>
+                                <input type="text" id="urlInput" placeholder="http://localhost:3001/api/users" value="http://localhost:3001/api/users">
+                                <button class="btn btn-primary" id="sendRequestBtn">
+                                    <i class="fas fa-paper-plane"></i>
+                                    Wyślij
+                                </button>
+                            </div>
+                            <div class="form-section" id="bodySection" style="display: none;">
+                                <label>Body (JSON):</label>
+                                <textarea id="requestBody" placeholder='{"name": "Jan Kowalski", "email": "jan@example.com"}'></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="response-viewer">
+                        <h3>Odpowiedź</h3>
+                        <div class="response-info">
+                            <span class="status-code" id="responseStatus">-</span>
+                            <span class="response-time" id="responseTime">-</span>
+                        </div>
+                        <pre id="responseBody">Wyślij żądanie aby zobaczyć odpowiedź...</pre>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="quick-actions">
+                    <h3>Szybkie akcje</h3>
+                    <div class="quick-buttons">
+                        <button class="btn btn-outline" onclick="testEndpoint('GET', '/api/users')">
+                            <i class="fas fa-users"></i>
+                            Pobierz użytkowników
+                        </button>
+                        <button class="btn btn-outline" onclick="testEndpoint('GET', '/api/stats')">
+                            <i class="fas fa-chart-bar"></i>
+                            Statystyki
+                        </button>
+                        <button class="btn btn-outline" onclick="testEndpoint('GET', '/api/todos')">
+                            <i class="fas fa-tasks"></i>
+                            Zadania
+                        </button>
+                        <button class="btn btn-outline" onclick="testEndpoint('GET', '/')">
+                            <i class="fas fa-home"></i>
+                            Główny endpoint
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal for Add/Edit User -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Dodaj użytkownika</h3>
+                <button class="modal-close" id="closeModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="userForm">
+                <div class="form-group">
+                    <label for="userName">Imię *</label>
+                    <input type="text" id="userName" required>
+                </div>
+                <div class="form-group">
+                    <label for="userEmail">Email *</label>
+                    <input type="email" id="userEmail" required>
+                </div>
+                <div class="form-group">
+                    <label for="userAge">Wiek</label>
+                    <input type="number" id="userAge" min="0" max="120">
+                </div>
+                <div class="form-group">
+                    <label for="userCity">Miasto</label>
+                    <input type="text" id="userCity">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelBtn">Anuluj</button>
+                    <button type="submit" class="btn btn-primary" id="saveBtn">
+                        <i class="fas fa-save"></i>
+                        Zapisz
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>

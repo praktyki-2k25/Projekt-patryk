@@ -39,9 +39,16 @@ const requestHandler = async (request, response) => {
 
     // Ustawienie nagłówków CORS (aby można było testować z przeglądarki)
     response.setHeader('Access-Control-Allow-Origin', '*');
-    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE');
-    response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
     response.setHeader('Content-Type', 'application/json');
+
+    // Obsługa preflight requests (OPTIONS) - FIX dla CORS
+    if (method === 'OPTIONS') {
+        response.statusCode = 200;
+        response.end();
+        return;
+    }
 
     // Logowanie requestów
     console.log(`[${new Date().toISOString()}] ${method} ${path}`);
@@ -552,6 +559,12 @@ const requestHandler = async (request, response) => {
         }
     }
 
+    // Obsługa favicon.ico - zapobieganie błędom 404
+    else if (path === '/favicon.ico' && method === 'GET') {
+        response.statusCode = 204; // No Content
+        response.end();
+    }
+
     // Obsługa nieistniejących endpointów
     else {
         response.statusCode = 404;
@@ -570,41 +583,136 @@ const requestHandler = async (request, response) => {
     }
 };
 
+// Funkcja do sprawdzenia czy port jest wolny
+function isPortFree(port) {
+    return new Promise((resolve) => {
+        const server = http.createServer();
+        server.listen(port, (err) => {
+            if (err) {
+                resolve(false);
+            } else {
+                server.once('close', () => resolve(true));
+                server.close();
+            }
+        });
+        server.on('error', () => resolve(false));
+    });
+}
+
+// Funkcja do znalezienia wolnego portu
+async function findAvailablePort(startPort) {
+    for (let port = startPort; port <= startPort + 10; port++) {
+        if (await isPortFree(port)) {
+            return port;
+        }
+    }
+    return null;
+}
+
 // Funkcja startowa z inicjalizacją bazy danych
 async function startServer() {
     try {
+        console.log('🔄 Inicjalizacja serwera...');
+        
+        // Sprawdź czy preferowany port jest wolny
+        let serverPort = PORT;
+        const isPreferredPortFree = await isPortFree(PORT);
+        
+        if (!isPreferredPortFree) {
+            console.log(`⚠️  Port ${PORT} jest zajęty, szukam alternatywnego...`);
+            serverPort = await findAvailablePort(PORT + 1);
+            
+            if (!serverPort) {
+                throw new Error(`Nie można znaleźć wolnego portu w zakresie ${PORT}-${PORT + 10}`);
+            }
+            
+            console.log(`✅ Znaleziono wolny port: ${serverPort}`);
+            
+            if (serverPort !== 3001) {
+                console.log('\n⚠️  UWAGA: Serwer uruchomiony na innym porcie niż 3001!');
+                console.log(`🔧 Aby naprawić UI, zmień API_BASE_URL w ui/script.js na: http://localhost:${serverPort}`);
+            }
+        }
+        
         // Inicjalizuj bazę danych
+        console.log('📦 Łączenie z bazą danych...');
         db = await initializeDB();
         console.log('✅ Baza danych połączona');
         
         // Utworzenie serwera
         const server = http.createServer(requestHandler);
         
-        // Uruchomienie serwera
-        server.listen(PORT, HOST, () => {
-            console.log(`\n🚀 Serwer uruchomiony z bazą danych!`);
-            console.log(`📍 Adres: http://${HOST}:${PORT}`);
-            console.log(`\n📝 Dostępne endpointy:`);
-            console.log(`\n   STARE ENDPOINTY (bez bazy):`);
-            console.log(`   - GET  http://${HOST}:${PORT}/`);
-            console.log(`   - GET  http://${HOST}:${PORT}/about`);
-            console.log(`   - GET  http://${HOST}:${PORT}/time`);
-            console.log(`   - GET  http://${HOST}:${PORT}/greeting?name=Jan&lang=pl`);
-            console.log(`   - GET  http://${HOST}:${PORT}/counter`);
-            console.log(`   - POST http://${HOST}:${PORT}/echo`);
-            console.log(`   - GET  http://${HOST}:${PORT}/my-endpoint (kawały!)`);
-            console.log(`\n   NOWE ENDPOINTY (z bazą danych):`);
-            console.log(`   - GET    http://${HOST}:${PORT}/api/users`);
-            console.log(`   - GET    http://${HOST}:${PORT}/api/users/:id`);
-            console.log(`   - POST   http://${HOST}:${PORT}/api/users`);
-            console.log(`   - PUT    http://${HOST}:${PORT}/api/users/:id`);
-            console.log(`   - DELETE http://${HOST}:${PORT}/api/users/:id`);
-            console.log(`   - GET    http://${HOST}:${PORT}/api/stats`);
-            console.log(`   - GET    http://${HOST}:${PORT}/api/todos`);
-            console.log(`\n⌨️  Naciśnij Ctrl+C aby zatrzymać serwer\n`);
+        // Obsługa błędów serwera
+        server.on('error', (error) => {
+            if (error.code === 'EADDRINUSE') {
+                console.error(`❌ Port ${serverPort} jest zajęty!`);
+                console.log('💡 Spróbuj:');
+                console.log('   1. Zamknij inne aplikacje używające tego portu');
+                console.log('   2. Zmień PORT w server.js');
+                console.log('   3. Uruchom ponownie serwer');
+            } else {
+                console.error('❌ Błąd serwera:', error);
+            }
+            process.exit(1);
         });
+        
+        // Uruchomienie serwera
+        server.listen(serverPort, HOST, () => {
+            console.log('\n🚀 SERWER API URUCHOMIONY!');
+            console.log('=' .repeat(60));
+            console.log(`📍 Adres serwera: http://${HOST}:${serverPort}`);
+            console.log(`🎯 Dashboard UI: Otwórz ui/index.html w przeglądarce`);
+            
+            if (serverPort !== 3001) {
+                console.log(`\n⚠️  WAŻNE: Serwer działa na porcie ${serverPort} (nie 3001)`);
+                console.log(`🔧 Zaktualizuj ui/script.js:`);
+                console.log(`   API_BASE_URL: 'http://localhost:${serverPort}'`);
+            }
+            
+            console.log('\n📝 Dostępne endpointy:');
+            console.log('\n   📊 PODSTAWOWE:');
+            console.log(`   - GET  http://${HOST}:${serverPort}/`);
+            console.log(`   - GET  http://${HOST}:${serverPort}/about`);
+            console.log(`   - GET  http://${HOST}:${serverPort}/time`);
+            console.log(`   - GET  http://${HOST}:${serverPort}/greeting?name=Jan&lang=pl`);
+            console.log(`   - GET  http://${HOST}:${serverPort}/counter`);
+            console.log(`   - POST http://${HOST}:${serverPort}/echo`);
+            console.log(`   - GET  http://${HOST}:${serverPort}/my-endpoint`);
+            console.log('\n   🗄️  BAZA DANYCH:');
+            console.log(`   - GET    http://${HOST}:${serverPort}/api/users`);
+            console.log(`   - GET    http://${HOST}:${serverPort}/api/users/:id`);
+            console.log(`   - POST   http://${HOST}:${serverPort}/api/users`);
+            console.log(`   - PUT    http://${HOST}:${serverPort}/api/users/:id`);
+            console.log(`   - DELETE http://${HOST}:${serverPort}/api/users/:id`);
+            console.log(`   - GET    http://${HOST}:${serverPort}/api/stats`);
+            console.log(`   - GET    http://${HOST}:${serverPort}/api/todos`);
+            console.log('\n💡 Wskazówki:');
+            console.log(`   - Testuj API: http://${HOST}:${serverPort}/api/stats`);
+            console.log(`   - Podgląd bazy: node db-view.js`);
+            console.log(`   - Diagnoza: node diagnose.js`);
+            console.log('\n⌨️  Naciśnij Ctrl+C aby zatrzymać serwer');
+            console.log('=' .repeat(60) + '\n');
+        });
+        
+        // Graceful shutdown
+        process.on('SIGINT', () => {
+            console.log('\n\n⏹️  Zamykanie serwera...');
+            server.close(() => {
+                console.log('✅ Serwer zamknięty');
+                if (db) {
+                    console.log('🔌 Zamykanie połączenia z bazą danych...');
+                }
+                process.exit(0);
+            });
+        });
+        
     } catch (error) {
-        console.error('❌ Błąd podczas uruchamiania serwera:', error);
+        console.error('❌ BŁĄD KRYTYCZNY:', error.message);
+        console.log('\n🔧 Możliwe rozwiązania:');
+        console.log('   1. Sprawdź czy masz zainstalowane zależności: npm install');
+        console.log('   2. Sprawdź czy baza danych nie jest zablokowana');
+        console.log('   3. Uruchom diagnozę: node diagnose.js');
+        console.log('   4. Sprawdź logi błędów powyżej');
         process.exit(1);
     }
 }
